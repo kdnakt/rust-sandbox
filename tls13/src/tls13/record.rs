@@ -71,8 +71,8 @@ pub fn read_record(stream: &mut impl std::io::Read) -> Result<TlsPlaintext, &'st
     })
 }
 
-struct TlsInnerPlaintext {
-    payload: Vec<u8>,
+pub struct TlsInnerPlaintext {
+    pub payload: Vec<u8>,
     content_type: ContentType,
 }
 

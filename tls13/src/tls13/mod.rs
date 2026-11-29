@@ -5,6 +5,7 @@ pub mod extensions;
 pub mod handshake;
 pub mod key_schedule;
 pub mod record;
+pub mod record_protection;
 pub mod server_hello;
 
 #[derive(Debug)]
