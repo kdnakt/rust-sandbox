@@ -1,4 +1,4 @@
-use aws_lc_rs::aead::{AES_128_GCM, UnboundKey};
+use aws_lc_rs::aead::{AES_128_GCM, Aad, OpeningKey, UnboundKey, nonce_sequence};
 
 use crate::tls13::{common::{ContentType, TlsVersion}, record::{TlsPlaintext, TlsInnerPlaintext}};
 
@@ -27,7 +27,17 @@ fn additional_data(content_type: ContentType, version: TlsVersion, length: u16) 
 
 impl RecordProtection {
     fn decrypt(&mut self, rec: &TlsPlaintext) -> Result<TlsInnerPlaintext, &'static str> {
-        todo!()
+        // create aead opening key
+        let nonce = nonce_sequence::Counter64Builder::new().identifier(self.seq.to_be_bytes()).build();
+        let mut opening_key = OpeningKey::new(self.unbound_key, nonce);
+        let aad = Aad::from(additional_data(rec.content_type, rec.version, rec.length));
+        let mut buffer = Vec::new();
+        opening_key.open_in_place(aad, &mut buffer).expect("Decryption failed");
+        self.seq += 1;
+        Ok(TlsInnerPlaintext {
+            content_type: rec.content_type,
+            payload: buffer,
+        })
     }
 
     fn encrypt(&mut self, content_type: ContentType, plaintext: &[u8]) -> Result<Vec<u8>, &'static str> {

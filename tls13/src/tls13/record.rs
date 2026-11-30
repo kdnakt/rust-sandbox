@@ -2,9 +2,9 @@ use crate::tls13::common::*;
 
 #[derive(Debug, Clone)]
 pub struct TlsPlaintext {
-    content_type: ContentType,
-    version: TlsVersion,
-    length: u16,
+    pub content_type: ContentType,
+    pub version: TlsVersion,
+    pub length: u16,
     pub payload: Vec<u8>,
 }
 
@@ -73,7 +73,7 @@ pub fn read_record(stream: &mut impl std::io::Read) -> Result<TlsPlaintext, &'st
 
 pub struct TlsInnerPlaintext {
     pub payload: Vec<u8>,
-    content_type: ContentType,
+    pub content_type: ContentType,
 }
 
 impl TlsInnerPlaintext {
