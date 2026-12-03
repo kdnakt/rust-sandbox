@@ -1,6 +1,6 @@
-use aws_lc_rs::aead::{AES_128_GCM, Aad, LessSafeKey, Nonce, UnboundKey};
+use aws_lc_rs::{aead::{AES_128_GCM, Aad, LessSafeKey, Nonce, UnboundKey}, cipher};
 
-use crate::tls13::{common::{ContentType, TlsVersion}, record::{TlsPlaintext, TlsInnerPlaintext}};
+use crate::tls13::{common::{ContentType, TLS_VERSION_1_2, TlsVersion}, record::{TlsInnerPlaintext, TlsPlaintext}};
 
 pub struct RecordProtection {
     key: LessSafeKey,
@@ -44,7 +44,19 @@ impl RecordProtection {
     }
 
     fn encrypt(&mut self, content_type: ContentType, plaintext: &[u8]) -> Result<Vec<u8>, &'static str> {
-        todo!()
+        let nonce = self.next_nonce();
+        let inner = TlsInnerPlaintext {
+            content_type,
+            payload: plaintext.to_vec(),
+        };
+        let mut buffer = inner.marshall();
+        let ciphertext_len = buffer.len() as u16 + AES_128_GCM.tag_len() as u16;
+        let aad = Aad::from(additional_data(content_type, TLS_VERSION_1_2, ciphertext_len));
+        self.key
+            .seal_in_place_append_tag(nonce, aad, &mut buffer)
+            .map_err(|_| "encryption failed")?;
+        self.seq += 1;
+        Ok(buffer)
     }
 
     fn next_nonce(&mut self) -> Nonce {

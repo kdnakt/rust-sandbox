@@ -77,7 +77,7 @@ pub struct TlsInnerPlaintext {
 }
 
 impl TlsInnerPlaintext {
-    fn marshall(&self) -> Vec<u8> {
+    pub fn marshall(&self) -> Vec<u8> {
         let mut buffer = Vec::new();
         buffer.extend_from_slice(&self.payload);
         buffer.push(self.content_type);
