@@ -1,6 +1,7 @@
 pub mod bytes;
 pub mod client_hello;
 pub mod common;
+pub mod conn;
 pub mod extensions;
 pub mod handshake;
 pub mod key_schedule;
