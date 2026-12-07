@@ -26,7 +26,7 @@ fn additional_data(content_type: ContentType, version: TlsVersion, length: u16) 
 }
 
 impl RecordProtection {
-    fn decrypt(&mut self, rec: &TlsPlaintext) -> Result<TlsInnerPlaintext, &'static str> {
+    pub fn decrypt(&mut self, rec: &TlsPlaintext) -> Result<TlsInnerPlaintext, &'static str> {
         let nonce = self.next_nonce();
         let aad = Aad::from(additional_data(rec.content_type, rec.version, rec.length));
         let mut buffer = rec.payload.clone();
@@ -43,7 +43,7 @@ impl RecordProtection {
         })
     }
 
-    fn encrypt(&mut self, content_type: ContentType, plaintext: &[u8]) -> Result<Vec<u8>, &'static str> {
+    pub fn encrypt(&mut self, content_type: ContentType, plaintext: &[u8]) -> Result<Vec<u8>, &'static str> {
         let nonce = self.next_nonce();
         let inner = TlsInnerPlaintext {
             content_type,
