@@ -95,5 +95,8 @@ fn parse_tls_inner_plaintext(data: &[u8]) -> Result<TlsInnerPlaintext, &'static 
     }
     let content_type = data[i];
     let payload = data[..i].to_vec();
-    Ok(TlsInnerPlaintext { payload, content_type })
+    Ok(TlsInnerPlaintext {
+        payload,
+        content_type,
+    })
 }

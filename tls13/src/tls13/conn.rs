@@ -1,7 +1,10 @@
 use std::net::TcpStream;
 
-use crate::tls13::{record::{TlsPlaintext, read_record}, record_protection::RecordProtection};
 use crate::tls13::common::CONTENT_TYPE_APPLICATION_DATA;
+use crate::tls13::{
+    record::{TlsPlaintext, read_record},
+    record_protection::RecordProtection,
+};
 
 pub struct Conn {
     conn: TcpStream,

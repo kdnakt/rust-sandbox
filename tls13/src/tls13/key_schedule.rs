@@ -1,5 +1,5 @@
 use aws_lc_rs::{
-    digest::{digest, Context, SHA256},
+    digest::{Context, SHA256, digest},
     hmac,
 };
 
