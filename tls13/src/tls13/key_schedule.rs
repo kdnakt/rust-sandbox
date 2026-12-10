@@ -67,7 +67,7 @@ pub fn derive_main_secret(handshake_secret: &[u8]) -> Vec<u8> {
 }
 
 // Transcript is a struct that holds the hash algorithm
-struct Transcript {
+pub struct Transcript {
     hash: Context,
 }
 

@@ -4,6 +4,7 @@ pub mod common;
 pub mod conn;
 pub mod extensions;
 pub mod handshake;
+pub mod handshake_client;
 pub mod key_schedule;
 pub mod record;
 pub mod record_protection;
