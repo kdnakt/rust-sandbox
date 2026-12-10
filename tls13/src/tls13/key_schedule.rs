@@ -71,7 +71,7 @@ pub struct Transcript {
     hash: Context,
 }
 
-fn new_transcript() -> Transcript {
+pub fn new_transcript() -> Transcript {
     Transcript {
         hash: Context::new(&aws_lc_rs::digest::SHA256),
     }

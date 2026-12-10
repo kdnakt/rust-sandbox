@@ -14,6 +14,14 @@ pub struct Conn {
 }
 
 impl Conn {
+    pub fn new(stream: TcpStream) -> Self {
+        Conn {
+            conn: stream,
+            record_protection: None,
+            handshake: Vec::new(),
+        }
+    }
+
     pub fn read_handshake(&mut self) -> Result<(Handshake, Vec<u8>), String> {
         while !has_complete_handshake(&self.handshake) {}
         let n = 4 + handshake_body_len(&self.handshake);
