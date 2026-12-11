@@ -1,9 +1,12 @@
 use std::net::TcpStream;
 
-use aws_lc_rs::agreement::PrivateKey;
+use aws_lc_rs::agreement::{PrivateKey, X25519};
 
-use crate::tls13::{conn::Conn, key_schedule::{Transcript, new_transcript}};
-
+use crate::tls13::{
+    common::X25519,
+    conn::Conn,
+    key_schedule::{Transcript, new_transcript},
+};
 
 pub struct ClientHandshakeState {
     conn: Conn,
@@ -30,5 +33,10 @@ impl ClientHandshakeState {
             server_handshake_traffic_secret: Vec::new(),
             handshake_secret: Vec::new(),
         }
+    }
+
+    pub fn generate_keypair(&mut self) {
+        let private_key = PrivateKey::generate(&X25519).unwrap();
+        self.private_key = Some(private_key);
     }
 }
