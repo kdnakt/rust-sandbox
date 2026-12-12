@@ -44,7 +44,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     debug_println!("Handshake: {:?}", h);
 
-    let rec = tls13::record::TlsPlaintext::new(tls13::common::CONTENT_TYPE_HANDSHAKE, h.marshall());
+    let rec =
+        tls13::record::TlsPlaintext::new(tls13::common::CONTENT_TYPE_HANDSHAKE, &h.marshall());
     debug_println!("Record: {:?}", rec);
 
     // tcp connection to example.com:443

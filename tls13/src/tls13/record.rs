@@ -9,13 +9,13 @@ pub struct TlsPlaintext {
 }
 
 impl TlsPlaintext {
-    pub fn new(content_type: ContentType, payload: Vec<u8>) -> Self {
+    pub fn new(content_type: ContentType, payload: &[u8]) -> Self {
         let length = payload.len() as u16;
         TlsPlaintext {
             content_type,
             version: TLS_VERSION_1_2,
             length,
-            payload,
+            payload: payload.to_vec(),
         }
     }
 

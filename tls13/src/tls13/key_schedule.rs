@@ -78,7 +78,7 @@ pub fn new_transcript() -> Transcript {
 }
 
 impl Transcript {
-    fn write(&mut self, data: &[u8]) {
+    pub fn write(&mut self, data: &[u8]) {
         self.hash.update(data);
     }
 

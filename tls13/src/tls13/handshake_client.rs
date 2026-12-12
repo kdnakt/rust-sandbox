@@ -1,9 +1,18 @@
+use std::io::Write;
 use std::net::TcpStream;
 
 use aws_lc_rs::agreement::{PrivateKey, X25519};
+use aws_lc_rs::rand::*;
 
+use crate::tls13::client_hello::{CLIENT_RANDOM_LENGTH, new_client_hello};
+use crate::tls13::extensions::{
+    key_share_extension, server_name_extension, signature_algorithms_extension,
+    supported_groups_extension, supported_versions_extension,
+};
+use crate::tls13::handshake::Handshake;
+use crate::tls13::record::TlsPlaintext;
 use crate::tls13::{
-    common::X25519,
+    common::*,
     conn::Conn,
     key_schedule::{Transcript, new_transcript},
 };
@@ -38,5 +47,33 @@ impl ClientHandshakeState {
     pub fn generate_keypair(&mut self) {
         let private_key = PrivateKey::generate(&X25519).unwrap();
         self.private_key = Some(private_key);
+    }
+
+    pub fn send_client_hello(&mut self) {
+        // create random bytes for client hello
+        let rng = SystemRandom::new();
+        let mut random = [0u8; CLIENT_RANDOM_LENGTH];
+        rng.fill(&mut random).unwrap();
+        let extensions = vec![
+            supported_versions_extension(),
+            server_name_extension(&self.server_name),
+            signature_algorithms_extension(),
+            supported_groups_extension(),
+            key_share_extension(
+                self.private_key
+                    .as_ref()
+                    .unwrap()
+                    .compute_public_key()
+                    .unwrap()
+                    .as_ref()
+                    .to_vec(),
+            ),
+        ];
+        let ch = new_client_hello(random, extensions);
+        let handshake = Handshake::new(HSTYPE_CLIENT_HELLO, ch.marshall());
+        let raw = handshake.marshall();
+        let record = TlsPlaintext::new(CONTENT_TYPE_HANDSHAKE, &raw);
+        self.conn.conn.write_all(&record.marshall()).unwrap();
+        self.transcript.write(&raw);
     }
 }

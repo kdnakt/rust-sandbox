@@ -8,7 +8,7 @@ use crate::tls13::{
 };
 
 pub struct Conn {
-    conn: TcpStream,
+    pub conn: TcpStream,
     record_protection: Option<RecordProtection>,
     handshake: Vec<u8>,
 }
@@ -40,7 +40,10 @@ impl Conn {
         }
         let p = self.record_protection.as_mut().unwrap();
         let decrypted = p.decrypt(&record)?;
-        Ok(TlsPlaintext::new(decrypted.content_type, decrypted.payload))
+        Ok(TlsPlaintext::new(
+            decrypted.content_type,
+            &decrypted.payload,
+        ))
     }
 }
 

@@ -2,7 +2,7 @@ use crate::tls13::bytes::*;
 use crate::tls13::common::*;
 use crate::tls13::extensions::*;
 
-const CLIENT_RANDOM_LENGTH: usize = 32;
+pub const CLIENT_RANDOM_LENGTH: usize = 32;
 
 #[derive(Debug, Clone)]
 pub struct ClientHello {
