@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::net::TcpStream;
 
-use aws_lc_rs::agreement::{PrivateKey, X25519};
+use aws_lc_rs::agreement::PrivateKey;
 use aws_lc_rs::rand::*;
 
 use crate::tls13::client_hello::{CLIENT_RANDOM_LENGTH, new_client_hello};
@@ -11,6 +11,7 @@ use crate::tls13::extensions::{
 };
 use crate::tls13::handshake::Handshake;
 use crate::tls13::record::TlsPlaintext;
+use crate::tls13::server_hello::unmarshall_server_hello;
 use crate::tls13::{
     common::*,
     conn::Conn,
@@ -45,7 +46,7 @@ impl ClientHandshakeState {
     }
 
     pub fn generate_keypair(&mut self) {
-        let private_key = PrivateKey::generate(&X25519).unwrap();
+        let private_key = PrivateKey::generate(&aws_lc_rs::agreement::X25519).unwrap();
         self.private_key = Some(private_key);
     }
 
@@ -74,6 +75,33 @@ impl ClientHandshakeState {
         let raw = handshake.marshall();
         let record = TlsPlaintext::new(CONTENT_TYPE_HANDSHAKE, &raw);
         self.conn.conn.write_all(&record.marshall()).unwrap();
+        self.transcript.write(&raw);
+    }
+
+    pub fn read_server_hello(&mut self) {
+        let (handshake, raw) = self.conn.read_handshake().unwrap();
+        if handshake.handshake_type != HSTYPE_SERVER_HELLO {
+            panic!(
+                "Expected ServerHello, got handshake type: {}",
+                handshake.handshake_type
+            );
+        }
+        let server_hello = unmarshall_server_hello(&handshake.body).unwrap();
+        if server_hello.cipher_suite != TLS_AES_128_GCM_SHA256 {
+            panic!(
+                "Server selected unsupported cipher suite: {:?}",
+                server_hello.cipher_suite
+            );
+        }
+        let version = server_hello.selected_version().unwrap();
+        if version != TLS_VERSION_1_3 {
+            panic!("Server selected unsupported version: {:?}", version);
+        }
+        let (group, server_public_key) = server_hello.key_share().unwrap();
+        if group != X25519 {
+            panic!("Server selected unsupported group: {:?}", group);
+        }
+        self.server_public_key = server_public_key;
         self.transcript.write(&raw);
     }
 }
