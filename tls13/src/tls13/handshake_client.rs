@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::net::TcpStream;
 
-use aws_lc_rs::agreement::PrivateKey;
+use aws_lc_rs::agreement::EphemeralPrivateKey;
 use aws_lc_rs::rand::*;
 
 use crate::tls13::client_hello::{CLIENT_RANDOM_LENGTH, new_client_hello};
@@ -22,7 +22,7 @@ pub struct ClientHandshakeState {
     conn: Conn,
     server_name: String,
     transcript: Transcript,
-    private_key: Option<PrivateKey>,
+    private_key: Option<EphemeralPrivateKey>,
     server_public_key: Vec<u8>,
     shared_secret: Vec<u8>,
     client_handshake_traffic_secret: Vec<u8>,
@@ -46,7 +46,9 @@ impl ClientHandshakeState {
     }
 
     pub fn generate_keypair(&mut self) {
-        let private_key = PrivateKey::generate(&aws_lc_rs::agreement::X25519).unwrap();
+        let rng = SystemRandom::new();
+        let private_key =
+            EphemeralPrivateKey::generate(&aws_lc_rs::agreement::X25519, &rng).unwrap();
         self.private_key = Some(private_key);
     }
 
@@ -103,5 +105,20 @@ impl ClientHandshakeState {
         }
         self.server_public_key = server_public_key;
         self.transcript.write(&raw);
+    }
+
+    pub fn compute_shared_secret(&mut self) {
+        let server_pubkey = aws_lc_rs::agreement::UnparsedPublicKey::new(
+            &aws_lc_rs::agreement::X25519,
+            &self.server_public_key,
+        );
+        let shared_secret = aws_lc_rs::agreement::agree_ephemeral(
+            self.private_key.take().unwrap(),
+            &server_pubkey,
+            (),
+            |key| Ok(key.to_vec()),
+        )
+        .unwrap();
+        self.shared_secret = shared_secret;
     }
 }
