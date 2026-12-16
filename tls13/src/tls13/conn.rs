@@ -9,7 +9,7 @@ use crate::tls13::{
 
 pub struct Conn {
     pub conn: TcpStream,
-    record_protection: Option<RecordProtection>,
+    pub record_protection: Option<RecordProtection>,
     handshake: Vec<u8>,
 }
 

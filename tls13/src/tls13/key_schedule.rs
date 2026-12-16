@@ -82,7 +82,7 @@ impl Transcript {
         self.hash.update(data);
     }
 
-    fn sum(&self) -> Vec<u8> {
+    pub fn sum(&self) -> Vec<u8> {
         let hash_clone = self.hash.clone();
         let digest = hash_clone.finish();
         digest.as_ref().to_vec()

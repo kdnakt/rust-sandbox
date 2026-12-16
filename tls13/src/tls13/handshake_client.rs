@@ -10,7 +10,9 @@ use crate::tls13::extensions::{
     supported_groups_extension, supported_versions_extension,
 };
 use crate::tls13::handshake::Handshake;
+use crate::tls13::key_schedule::{derive_handshake_secret, derive_secret};
 use crate::tls13::record::TlsPlaintext;
+use crate::tls13::record_protection::new_record_protection;
 use crate::tls13::server_hello::unmarshall_server_hello;
 use crate::tls13::{
     common::*,
@@ -120,5 +122,16 @@ impl ClientHandshakeState {
         )
         .unwrap();
         self.shared_secret = shared_secret;
+    }
+
+    pub fn establish_handshake_keys(&mut self) {
+        self.handshake_secret = derive_handshake_secret(&self.shared_secret);
+        let transcript_hash = self.transcript.sum();
+        self.client_handshake_traffic_secret =
+            derive_secret(&self.handshake_secret, "c hs traffic", &transcript_hash);
+        self.server_handshake_traffic_secret =
+            derive_secret(&self.handshake_secret, "s hs traffic", &transcript_hash);
+        self.conn.record_protection =
+            Some(new_record_protection(&self.server_handshake_traffic_secret));
     }
 }

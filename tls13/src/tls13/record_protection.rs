@@ -5,6 +5,7 @@ use aws_lc_rs::{
 
 use crate::tls13::{
     common::{ContentType, TLS_VERSION_1_2, TlsVersion},
+    key_schedule::hkdf_expand_label,
     record::{TlsInnerPlaintext, TlsPlaintext},
 };
 
@@ -14,13 +15,20 @@ pub struct RecordProtection {
     seq: u64,
 }
 
-fn new_record_protection(key: Vec<u8>, iv: Vec<u8>) -> RecordProtection {
+pub fn new_record_protection(traffic_secret: &[u8]) -> RecordProtection {
+    let (key, iv) = traffic_keys(traffic_secret);
     let unbound_key = UnboundKey::new(&AES_128_GCM, &key).unwrap();
     RecordProtection {
         key: LessSafeKey::new(unbound_key),
         iv,
         seq: 0,
     }
+}
+
+fn traffic_keys(secret: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    let key = hkdf_expand_label(secret, "key", [].to_vec(), 16);
+    let iv = hkdf_expand_label(secret, "iv", [].to_vec(), 12);
+    (key, iv)
 }
 
 fn additional_data(content_type: ContentType, version: TlsVersion, length: u16) -> Vec<u8> {
