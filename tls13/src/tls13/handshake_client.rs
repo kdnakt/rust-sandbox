@@ -134,4 +134,15 @@ impl ClientHandshakeState {
         self.conn.record_protection =
             Some(new_record_protection(&self.server_handshake_traffic_secret));
     }
+
+    pub fn read_encrypted_extensions(&mut self) {
+        let (msg, raw) = self.conn.read_handshake().unwrap();
+        if msg.handshake_type != HSTYPE_ENCRYPTED_EXTENSIONS {
+            panic!(
+                "Expected EncryptedExtensions, got handshake type: {}",
+                msg.handshake_type
+            );
+        }
+        self.transcript.write(&raw);
+    }
 }
