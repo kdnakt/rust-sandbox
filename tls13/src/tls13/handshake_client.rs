@@ -143,6 +143,21 @@ impl ClientHandshakeState {
                 msg.handshake_type
             );
         }
+        println!("EncryptedExtensions: {:} bytes", msg.body.len());
+        println!("EncryptedExtensions: {:02x?}", msg.body);
+        self.transcript.write(&raw);
+    }
+
+    pub fn read_certificate(&mut self) {
+        let (msg, raw) = self.conn.read_handshake().unwrap();
+        if msg.handshake_type != HSTYPE_CERTIFICATE {
+            panic!(
+                "Expected Certificate, got handshake type: {}",
+                msg.handshake_type
+            );
+        }
+        println!("Certificate: {:} bytes", msg.body.len());
+        println!("Certificate: {:02x?}", msg.body);
         self.transcript.write(&raw);
     }
 }
