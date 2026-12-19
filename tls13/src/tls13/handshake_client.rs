@@ -160,4 +160,17 @@ impl ClientHandshakeState {
         println!("Certificate: {:02x?}", msg.body);
         self.transcript.write(&raw);
     }
+
+    pub fn read_certificate_verify(&mut self) {
+        let (msg, raw) = self.conn.read_handshake().unwrap();
+        if msg.handshake_type != HSTYPE_CERTIFICATE_VERIFY {
+            panic!(
+                "Expected CertificateVerify, got handshake type: {}",
+                msg.handshake_type
+            );
+        }
+        println!("CertificateVerify: {:} bytes", msg.body.len());
+        println!("CertificateVerify: {:02x?}", msg.body);
+        self.transcript.write(&raw);
+    }
 }
