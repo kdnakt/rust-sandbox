@@ -1,6 +1,9 @@
 use std::net::TcpStream;
 
-use crate::tls13::common::CONTENT_TYPE_APPLICATION_DATA;
+use crate::tls13::common::{
+    CONTENT_TYPE_ALERT, CONTENT_TYPE_APPLICATION_DATA, CONTENT_TYPE_CHANGE_CIPHER_SPEC,
+    CONTENT_TYPE_HANDSHAKE,
+};
 use crate::tls13::handshake::{Handshake, unmarshall_handshake};
 use crate::tls13::{
     record::{TlsPlaintext, read_record},
@@ -23,7 +26,14 @@ impl Conn {
     }
 
     pub fn read_handshake(&mut self) -> Result<(Handshake, Vec<u8>), String> {
-        while !has_complete_handshake(&self.handshake) {}
+        while !has_complete_handshake(&self.handshake) {
+            let rec = self.read_and_decrypt().unwrap();
+            match rec.content_type {
+                CONTENT_TYPE_HANDSHAKE => self.handshake.extend_from_slice(&rec.payload),
+                CONTENT_TYPE_ALERT => return Err(format!("received alert: {:?}", rec.payload)),
+                _ => return Err(format!("unexpected content type: {}", rec.content_type)),
+            }
+        }
         let n = 4 + handshake_body_len(&self.handshake);
         let raw = self.handshake.drain(..n).collect::<Vec<u8>>();
         let handshake = unmarshall_handshake(&raw)?;
@@ -31,7 +41,12 @@ impl Conn {
     }
 
     pub fn read_and_decrypt(&mut self) -> Result<TlsPlaintext, String> {
-        let record = read_record(&mut self.conn)?;
+        let record = loop {
+            let r = read_record(&mut self.conn)?;
+            if r.content_type != CONTENT_TYPE_CHANGE_CIPHER_SPEC {
+                break r;
+            }
+        };
         if self.record_protection.is_none() {
             return Ok(record);
         }
