@@ -32,7 +32,9 @@ impl HkdfLabel {
 
 pub fn hkdf_expand_label(secret: &[u8], label: &str, context: Vec<u8>, length: usize) -> Vec<u8> {
     let hkdf_label = new_hkdf_label(label, context, length);
-    let info = hkdf_label.marshall();
+    let mut info = hkdf_label.marshall();
+    // https://www.rfc-editor.org/info/rfc5869/
+    info.push(0x01);
     let prk = hmac::Key::new(hmac::HMAC_SHA256, secret);
     let okm = hmac::sign(&prk, &info);
     okm.as_ref()[..length].to_vec()
