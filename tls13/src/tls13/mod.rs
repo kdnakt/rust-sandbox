@@ -1,4 +1,5 @@
 pub mod bytes;
+pub mod certificate;
 pub mod client_hello;
 pub mod common;
 pub mod conn;
