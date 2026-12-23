@@ -85,7 +85,7 @@ impl TlsInnerPlaintext {
     }
 }
 
-fn parse_tls_inner_plaintext(data: &[u8]) -> Result<TlsInnerPlaintext, &'static str> {
+pub fn parse_tls_inner_plaintext(data: &[u8]) -> Result<TlsInnerPlaintext, &'static str> {
     let mut i = data.len() - 1;
     while 0 <= i && data[i] == 0 {
         i -= 1;

@@ -4,9 +4,7 @@ use aws_lc_rs::{
 };
 
 use crate::tls13::{
-    common::{ContentType, TLS_VERSION_1_2, TlsVersion},
-    key_schedule::hkdf_expand_label,
-    record::{TlsInnerPlaintext, TlsPlaintext},
+    common::{ContentType, TLS_VERSION_1_2, TlsVersion}, key_schedule::hkdf_expand_label, record::{TlsInnerPlaintext, TlsPlaintext, parse_tls_inner_plaintext},
 };
 
 pub struct RecordProtection {
@@ -51,10 +49,7 @@ impl RecordProtection {
             .len();
         buffer.truncate(plaintext_len);
         self.seq += 1;
-        Ok(TlsInnerPlaintext {
-            content_type: rec.content_type,
-            payload: buffer,
-        })
+        parse_tls_inner_plaintext(&buffer)
     }
 
     pub fn encrypt(
