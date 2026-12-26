@@ -23,6 +23,7 @@ use crate::tls13::{
 pub struct ClientHandshakeState {
     conn: Conn,
     server_name: String,
+    roots: Vec<Vec<u8>>,
     transcript: Transcript,
     private_key: Option<EphemeralPrivateKey>,
     server_public_key: Vec<u8>,
@@ -34,9 +35,12 @@ pub struct ClientHandshakeState {
 
 impl ClientHandshakeState {
     pub fn new(stream: TcpStream, server_name: String) -> Self {
+        let roots = rustls_native_certs::load_native_certs().expect("could not load platform certs");
+        let roots = roots.iter().map(|r| r.to_vec()).collect();
         ClientHandshakeState {
             conn: Conn::new(stream),
             server_name,
+            roots,
             transcript: new_transcript(),
             private_key: None,
             server_public_key: Vec::new(),
