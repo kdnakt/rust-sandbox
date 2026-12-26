@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 aws-lc-rs = "1.19.0"
 rustls-native-certs = "0.8.5"
+x509-certificate = "0.25.0"
 
 [features]
 debug-print = []

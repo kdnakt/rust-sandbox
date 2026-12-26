@@ -3,7 +3,9 @@ use std::net::TcpStream;
 
 use aws_lc_rs::agreement::EphemeralPrivateKey;
 use aws_lc_rs::rand::*;
+use x509_certificate::X509Certificate;
 
+use crate::tls13::certificate::unmarshall_certificate;
 use crate::tls13::client_hello::{CLIENT_RANDOM_LENGTH, new_client_hello};
 use crate::tls13::extensions::{
     key_share_extension, server_name_extension, signature_algorithms_extension,
@@ -31,6 +33,7 @@ pub struct ClientHandshakeState {
     client_handshake_traffic_secret: Vec<u8>,
     server_handshake_traffic_secret: Vec<u8>,
     handshake_secret: Vec<u8>,
+    peer_certificates: Option<Vec<X509Certificate>>,
 }
 
 impl ClientHandshakeState {
@@ -48,6 +51,7 @@ impl ClientHandshakeState {
             client_handshake_traffic_secret: Vec::new(),
             server_handshake_traffic_secret: Vec::new(),
             handshake_secret: Vec::new(),
+            peer_certificates: None,
         }
     }
 
@@ -162,6 +166,14 @@ impl ClientHandshakeState {
         }
         println!("Certificate: {:} bytes", msg.body.len());
         println!("Certificate: {:02x?}", msg.body);
+        let cert = unmarshall_certificate(&msg.body).unwrap();
+        if cert.certificate_list.is_empty() {
+            panic!("server sent no certificates");
+        }
+        let certs = cert.certificate_list.iter().map(|c| {
+            X509Certificate::from_der(c).unwrap()
+        }).collect();
+        self.peer_certificates = Some(certs);
         self.transcript.write(&raw);
     }
 

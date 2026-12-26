@@ -1,6 +1,6 @@
 
-struct Certificate {
-    certificate_list: Vec<Vec<u8>>,
+pub struct Certificate {
+    pub certificate_list: Vec<Vec<u8>>,
 }
 
 pub fn unmarshall_certificate(data: &[u8]) -> Result<Certificate, &'static str> {
