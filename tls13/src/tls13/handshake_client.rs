@@ -3,7 +3,7 @@ use std::net::TcpStream;
 
 use aws_lc_rs::agreement::EphemeralPrivateKey;
 use aws_lc_rs::rand::*;
-use x509_certificate::X509Certificate;
+use x509_certificate::{CapturedX509Certificate, X509Certificate};
 
 use crate::tls13::certificate::unmarshall_certificate;
 use crate::tls13::client_hello::{CLIENT_RANDOM_LENGTH, new_client_hello};
@@ -188,5 +188,19 @@ impl ClientHandshakeState {
         println!("CertificateVerify: {:} bytes", msg.body.len());
         println!("CertificateVerify: {:02x?}", msg.body);
         self.transcript.write(&raw);
+    }
+
+    pub fn verify_certificate(&mut self) {
+        let certs = self.peer_certificates.as_ref().unwrap();
+        let server_name = &self.server_name;
+        let roots = &self.roots;
+        let cert: CapturedX509Certificate = CapturedX509Certificate::from_ber(certs[0].encode_der().unwrap()).unwrap();
+        if roots.iter().any(|r| cert.verify_signed_by_certificate(CapturedX509Certificate::from_ber(r.to_vec()).unwrap()).is_ok()) {
+            panic!("certificate verification failed");
+        }
+        if &cert.subject_common_name().unwrap() != server_name {
+            panic!("certificate common name does not match server name");
+        }
+        println!("Certificate subject common name: {:?}", cert.subject_common_name());
     }
 }
