@@ -38,7 +38,8 @@ pub struct ClientHandshakeState {
 
 impl ClientHandshakeState {
     pub fn new(stream: TcpStream, server_name: String) -> Self {
-        let roots = rustls_native_certs::load_native_certs().expect("could not load platform certs");
+        let roots =
+            rustls_native_certs::load_native_certs().expect("could not load platform certs");
         let roots = roots.iter().map(|r| r.to_vec()).collect();
         ClientHandshakeState {
             conn: Conn::new(stream),
@@ -170,9 +171,11 @@ impl ClientHandshakeState {
         if cert.certificate_list.is_empty() {
             panic!("server sent no certificates");
         }
-        let certs = cert.certificate_list.iter().map(|c| {
-            X509Certificate::from_der(c).unwrap()
-        }).collect();
+        let certs = cert
+            .certificate_list
+            .iter()
+            .map(|c| X509Certificate::from_der(c).unwrap())
+            .collect();
         self.peer_certificates = Some(certs);
         self.transcript.write(&raw);
     }
@@ -194,13 +197,22 @@ impl ClientHandshakeState {
         let certs = self.peer_certificates.as_ref().unwrap();
         let server_name = &self.server_name;
         let roots = &self.roots;
-        let cert: CapturedX509Certificate = CapturedX509Certificate::from_ber(certs[0].encode_der().unwrap()).unwrap();
-        if roots.iter().any(|r| cert.verify_signed_by_certificate(CapturedX509Certificate::from_ber(r.to_vec()).unwrap()).is_ok()) {
+        let cert: CapturedX509Certificate =
+            CapturedX509Certificate::from_ber(certs[0].encode_der().unwrap()).unwrap();
+        if roots.iter().any(|r| {
+            cert.verify_signed_by_certificate(
+                CapturedX509Certificate::from_ber(r.to_vec()).unwrap(),
+            )
+            .is_ok()
+        }) {
             panic!("certificate verification failed");
         }
         if &cert.subject_common_name().unwrap() != server_name {
             panic!("certificate common name does not match server name");
         }
-        println!("Certificate subject common name: {:?}", cert.subject_common_name());
+        println!(
+            "Certificate subject common name: {:?}",
+            cert.subject_common_name()
+        );
     }
 }

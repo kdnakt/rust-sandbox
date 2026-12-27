@@ -1,4 +1,3 @@
-
 pub struct Certificate {
     pub certificate_list: Vec<Vec<u8>>,
 }
@@ -19,7 +18,8 @@ pub fn unmarshall_certificate(data: &[u8]) -> Result<Certificate, &'static str> 
         if cursor + 3 > data.len() {
             return Err("Insufficient bytes for individual certificate length");
         }
-        let cert_length = u32::from_be_bytes([0, data[cursor], data[cursor + 1], data[cursor + 2]]) as usize;
+        let cert_length =
+            u32::from_be_bytes([0, data[cursor], data[cursor + 1], data[cursor + 2]]) as usize;
         cursor += 3;
 
         if cursor + cert_length > data.len() {

@@ -4,7 +4,9 @@ use aws_lc_rs::{
 };
 
 use crate::tls13::{
-    common::{ContentType, TLS_VERSION_1_2, TlsVersion}, key_schedule::hkdf_expand_label, record::{TlsInnerPlaintext, TlsPlaintext, parse_tls_inner_plaintext},
+    common::{ContentType, TLS_VERSION_1_2, TlsVersion},
+    key_schedule::hkdf_expand_label,
+    record::{TlsInnerPlaintext, TlsPlaintext, parse_tls_inner_plaintext},
 };
 
 pub struct RecordProtection {
