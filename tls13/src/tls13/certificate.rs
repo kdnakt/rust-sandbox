@@ -1,3 +1,5 @@
+use crate::tls13::common::SignatureScheme;
+
 pub struct Certificate {
     pub certificate_list: Vec<Vec<u8>>,
 }
@@ -43,4 +45,28 @@ pub fn unmarshall_certificate(data: &[u8]) -> Result<Certificate, &'static str> 
     }
 
     Ok(Certificate { certificate_list })
+}
+
+pub struct CertificateVerify {
+    pub algorithm: SignatureScheme,
+    pub signature: Vec<u8>,
+}
+
+pub fn unmarshall_certificate_verify(data: &[u8]) -> Result<CertificateVerify, &'static str> {
+    if data.len() < 4 {
+        return Err("Insufficient bytes for certificate verify");
+    }
+    let algorithm = u16::from_be_bytes([data[0], data[1]]);
+    let signature_length = u16::from_be_bytes([data[2], data[3]]) as usize;
+
+    if data.len() != 4 + signature_length {
+        return Err("Invalid certificate verify length");
+    }
+
+    let signature = data[4..4 + signature_length].to_vec();
+
+    Ok(CertificateVerify {
+        algorithm,
+        signature,
+    })
 }
