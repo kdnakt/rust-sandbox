@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 aws-lc-rs = "1.19.0"
+ring = "0.17.14"
 rustls-native-certs = "0.8.5"
 x509-certificate = "0.25.0"
 

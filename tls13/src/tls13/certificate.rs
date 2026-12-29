@@ -1,4 +1,6 @@
-use crate::tls13::common::SignatureScheme;
+use x509_certificate::X509Certificate;
+
+use crate::tls13::common::{SIG_ECDSA_SECP256R1_SHA256, SIG_ECDSA_SECP384R1_SHA384, SIG_RSA_PSS_RSAE_SHA256, SIG_RSA_PSS_RSAE_SHA384, SIG_RSA_PSS_RSAE_SHA512, SignatureScheme};
 
 pub struct Certificate {
     pub certificate_list: Vec<Vec<u8>>,
@@ -69,4 +71,27 @@ pub fn unmarshall_certificate_verify(data: &[u8]) -> Result<CertificateVerify, &
         algorithm,
         signature,
     })
+}
+
+impl CertificateVerify {
+    pub fn verify(&self, cert: &X509Certificate, transcript_hash: &[u8]) {
+        let content = [
+            &[0x20; 64][..],
+            b"TLS 1.3, server CertificateVerify",
+            &[0x00],
+            transcript_hash,
+        ]
+        .concat();
+        let signature_alg: &dyn ring::signature::VerificationAlgorithm = match self.algorithm {
+            SIG_ECDSA_SECP256R1_SHA256 => &ring::signature::ECDSA_P256_SHA256_ASN1,
+            SIG_ECDSA_SECP384R1_SHA384 => &ring::signature::ECDSA_P384_SHA384_ASN1,
+            SIG_RSA_PSS_RSAE_SHA256 => &ring::signature::RSA_PSS_2048_8192_SHA256,
+            SIG_RSA_PSS_RSAE_SHA384 => &ring::signature::RSA_PSS_2048_8192_SHA384,
+            SIG_RSA_PSS_RSAE_SHA512 => &ring::signature::RSA_PSS_2048_8192_SHA512,
+            _ => panic!("Unsupported signature algorithm"),
+        };
+        ring::signature::UnparsedPublicKey::new(signature_alg, cert.public_key_data())
+            .verify(&content, &self.signature)
+            .expect("CertificateVerify signature verification failed");
+    }
 }

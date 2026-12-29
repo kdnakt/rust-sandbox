@@ -523,6 +523,7 @@ name = "tls13"
 version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
+ "ring",
  "rustls-native-certs",
  "x509-certificate",
 ]
