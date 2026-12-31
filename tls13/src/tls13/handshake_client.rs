@@ -5,7 +5,7 @@ use aws_lc_rs::agreement::EphemeralPrivateKey;
 use aws_lc_rs::rand::*;
 use x509_certificate::{CapturedX509Certificate, X509Certificate};
 
-use crate::tls13::certificate::unmarshall_certificate;
+use crate::tls13::certificate::{CertificateVerify, unmarshall_certificate, unmarshall_certificate_verify};
 use crate::tls13::client_hello::{CLIENT_RANDOM_LENGTH, new_client_hello};
 use crate::tls13::extensions::{
     key_share_extension, server_name_extension, signature_algorithms_extension,
@@ -34,6 +34,8 @@ pub struct ClientHandshakeState {
     server_handshake_traffic_secret: Vec<u8>,
     handshake_secret: Vec<u8>,
     peer_certificates: Option<Vec<X509Certificate>>,
+    peer_certificate_verify: Option<CertificateVerify>,
+    certificate_verify_transcript_hash: Vec<u8>,
 }
 
 impl ClientHandshakeState {
@@ -53,6 +55,8 @@ impl ClientHandshakeState {
             server_handshake_traffic_secret: Vec::new(),
             handshake_secret: Vec::new(),
             peer_certificates: None,
+            peer_certificate_verify: None,
+            certificate_verify_transcript_hash: Vec::new(),
         }
     }
 
@@ -190,6 +194,9 @@ impl ClientHandshakeState {
         }
         println!("CertificateVerify: {:} bytes", msg.body.len());
         println!("CertificateVerify: {:02x?}", msg.body);
+        let cert_verify = unmarshall_certificate_verify(&msg.body).unwrap();
+        self.peer_certificate_verify = Some(cert_verify);
+        self.certificate_verify_transcript_hash.extend_from_slice(&self.transcript.sum());
         self.transcript.write(&raw);
     }
 
