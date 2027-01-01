@@ -2,6 +2,7 @@ use aws_lc_rs::{
     digest::{Context, SHA256, digest},
     hmac,
 };
+use ring::hmac;
 
 use crate::tls13::bytes::with_u8length;
 
@@ -95,4 +96,11 @@ fn traffic_keys(secret: &[u8]) -> (Vec<u8>, Vec<u8>) {
     let client_key = hkdf_expand_label(secret, "key", vec![], 16);
     let client_iv = hkdf_expand_label(secret, "iv", vec![], 12);
     (client_key, client_iv)
+}
+
+fn finished_verify_data(traffic_secret: &[u8], transcript_hash: &[u8]) -> Vec<u8> {
+    let finished_key = hkdf_expand_label(traffic_secret, "finished", transcript_hash.to_vec(), 32);
+    let key = hmac::Key::new(hmac::HMAC_SHA256, &finished_key);
+    let tag = hmac::sign(&key, transcript_hash);
+    tag.as_ref().to_vec()
 }
