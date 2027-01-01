@@ -28,6 +28,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     hs.establish_handshake_keys();
     hs.read_encrypted_extensions();
     hs.read_certificate();
+    hs.verify_certificate();
     hs.read_certificate_verify();
+    hs.verify_certificate_verify();
     Ok(())
 }

@@ -222,4 +222,11 @@ impl ClientHandshakeState {
             cert.subject_common_name()
         );
     }
+
+    pub fn verify_certificate_verify(&mut self) {
+        let cert_verify = self.peer_certificate_verify.as_ref().unwrap();
+        let certs = self.peer_certificates.as_ref().unwrap();
+        let cert = &certs[0];
+        cert_verify.verify(cert, &self.certificate_verify_transcript_hash);
+    }
 }
